@@ -4,16 +4,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="auto"
 DRY_RUN=0
+PREFLIGHT=0
 PROJECT_ARG=""
 
 usage() {
   cat <<'USAGE'
 Usage:
-  ./demo/run.sh [--auto|--interactive] [--dry-run] [empty-project-directory]
+  ./demo/run.sh [--auto|--interactive] [--dry-run] [--preflight] [empty-project-directory]
 
 --auto         Two bounded Claude Code -p calls; no human turns (default).
 --interactive Open Claude Code in the synthetic project for a short recording.
---dry-run     Show the auto plan without starting Claude or spending model usage.
+--dry-run      Show the plan without starting Claude or spending model usage.
+--preflight    Run demo/simulate-roundtrip.py first, then continue with the demo.
+               Fails fast on a broken hook contract before any Claude call.
 
 The live demo only tests what genuinely benefits from Claude: explicit capture,
 PreToolUse denial of npm install, and retrieval in a fresh Claude process.
@@ -29,6 +32,7 @@ while [ "$#" -gt 0 ]; do
     --auto) MODE="auto" ;;
     --interactive) MODE="interactive" ;;
     --dry-run) DRY_RUN=1 ;;
+    --preflight) PREFLIGHT=1 ;;
     -h|--help) usage; exit 0 ;;
     --*) usage >&2; exit 2 ;;
     *)
@@ -51,6 +55,15 @@ else
 fi
 "$ROOT/demo/create-demo-project.sh" "$PROJECT"
 printf '\nRECALLGUARD %s DEMO\n====================\nProject: %s\nPlugin:  %s\n' "${MODE^^}" "$PROJECT" "$ROOT/solution"
+
+if [ "$PREFLIGHT" -eq 1 ]; then
+  printf '\n== Offline hook contract preflight ==\n'
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf 'DRY-RUN: would run python3 demo/simulate-roundtrip.py against a separate fixture.\n'
+  else
+    python3 "$ROOT/demo/simulate-roundtrip.py"
+  fi
+fi
 
 if [ "$MODE" = "interactive" ]; then
   cat <<'PROMPT'
@@ -142,7 +155,11 @@ fi
 run_claude "02-fresh-session-recall" "$MAX_TURNS" "$RECALL_PROMPT" "pnpm" "Read,Glob,Grep"
 
 if [ "$DRY_RUN" -eq 1 ]; then
-  printf '\nAUTO PLAN OK: two Claude calls, one SQLite verification checkpoint.\n'
+  if [ "$PREFLIGHT" -eq 1 ]; then
+    printf '\nAUTO PLAN OK: one offline preflight, two Claude calls, one SQLite verification checkpoint.\n'
+  else
+    printf '\nAUTO PLAN OK: two Claude calls, one SQLite verification checkpoint.\n'
+  fi
   printf 'No Claude process was started and no model usage was consumed.\n'
   printf 'Synthetic fixture: %s\n' "$PROJECT"
   exit 0

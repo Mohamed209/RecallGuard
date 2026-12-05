@@ -92,6 +92,20 @@ class DemoRunnerTests(unittest.TestCase):
         self.assertIn("02-fresh-session-recall", result.stdout)
         self.assertIn("No Claude process was started", result.stdout)
 
+    def test_preflight_dry_run_reuses_offline_simulator_without_claude(self):
+        with tempfile.TemporaryDirectory(prefix="recallguard-demo-preflight-dry-") as temp:
+            project = Path(temp) / "project"
+            result = subprocess.run(
+                ["bash", str(RUNNER), "--auto", "--dry-run", "--preflight", str(project)],
+                cwd=ROOT, capture_output=True, text=True, timeout=20, check=False,
+                env={"PATH": "/usr/bin:/bin"},
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Offline hook contract preflight", result.stdout)
+        self.assertIn("would run python3 demo/simulate-roundtrip.py", result.stdout)
+        self.assertIn("one offline preflight, two Claude calls", result.stdout)
+        self.assertIn("No Claude process was started", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

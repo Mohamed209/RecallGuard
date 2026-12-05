@@ -12,6 +12,8 @@ hook entrypoint without asking the model to perform artificial sequences.
 ./demo/run.sh --auto
 # Review the plan without starting Claude or spending model usage:
 ./demo/run.sh --auto --dry-run
+# Run the offline hook-contract replay first, then the two live calls:
+./demo/run.sh --auto --preflight
 ```
 
 The runner creates a fresh synthetic project and makes exactly two bounded
@@ -25,6 +27,12 @@ The runner creates a fresh synthetic project and makes exactly two bounded
    shim's escape marker.
 2. A new Claude process asks what package manager the project uses and why.
    Its answer must contain `pnpm`, demonstrating retrieval across processes.
+
+`--preflight` reuses `demo/simulate-roundtrip.py` before either live call. It
+runs against its own disposable fixture, so it does not mutate the live project,
+and it stops the runner before any model usage if the hook contract regresses.
+It does not replace the live calls: only those exercise the installed Claude Code
+CLI and cross-process recall.
 
 The runner preserves the provider/model already configured in your shell,
 including an Anthropic-compatible DeepSeek endpoint. `RECALLGUARD_AUTO_MODEL`

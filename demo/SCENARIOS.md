@@ -27,6 +27,7 @@ are exercised with deterministic unit or fresh-process hook tests.
   project-wide policies.
 
 Run `./demo/check.sh` for the full deterministic suite. Run
-`./demo/run.sh --auto` for the two-call live test against the configured model.
-A live test failure is reported only after checking persisted memory and hook
-evidence; Claude's natural-language claim alone is never considered proof.
+`./demo/run.sh --auto` for the two-call live test against the configured model;
+add `--preflight` to reuse the offline simulator before those calls. A live test
+failure is reported only after checking persisted memory and hook evidence;
+Claude's natural-language claim alone is never considered proof.

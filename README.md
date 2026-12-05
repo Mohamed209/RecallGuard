@@ -159,6 +159,9 @@ Run from the repository root:
 # Two-call unattended live demo (keeps the configured DeepSeek/provider settings)
 ./demo/run.sh --auto
 
+# Offline hook-contract preflight, then the same two live calls
+./demo/run.sh --auto --preflight
+
 # No-cost plan inspection
 ./demo/run.sh --auto --dry-run
 ```
@@ -167,7 +170,7 @@ Run from the repository root:
 
 The test suite covers the six hackathon requirements using deterministic unit and fresh-process hook tests. It tests real Claude Code-shaped `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUseFailure`, and `PostToolUse` payloads. The offline simulator exercises the same hook entrypoint without depending on an LLM. In particular, the failure test uses Claude Code's `PostToolUseFailure` payload with the diagnostic in the top-level `error` field (see the [Claude Code hooks reference](https://code.claude.com/docs/en/hooks)).
 
-`./demo/run.sh --auto` intentionally makes only two fresh Claude Code `-p` calls: one captures a repeated project-wide pnpm decision and attempts `npm install`; the second restarts Claude and recalls the decision with read-only tools. A SQLite verifier checks that the rule, duplicate merge, and PreToolUse denial were actually persisted. Other lifecycle, scoping, expiry, evidence, and retry scenarios are covered deterministically rather than delegated to fragile multi-step DeepSeek prompts. No real repository data or credentials are used.
+`./demo/run.sh --auto` intentionally makes only two fresh Claude Code `-p` calls: one captures a repeated project-wide pnpm decision and attempts `npm install`; the second restarts Claude and recalls the decision with read-only tools. A SQLite verifier checks that the rule, duplicate merge, and PreToolUse denial were actually persisted. Add `--preflight` to run `demo/simulate-roundtrip.py` against a separate fixture first, so a broken hook contract fails before any model usage. Other lifecycle, scoping, expiry, evidence, and retry scenarios are covered deterministically rather than delegated to fragile multi-step DeepSeek prompts. No real repository data or credentials are used.
 
 For a fair unseen-project test, use `./try-plugin <fresh-project>` and run paired scenarios with the plugin enabled/disabled. Include a rule scoped to one folder, a temporary rule, a source-file change, a changed package manager, a repeated failed build command, and a prohibited file edit. Check both false positives and false negatives. The system should not retrieve a path-scoped rule in unrelated folders.
 
