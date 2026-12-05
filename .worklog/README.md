@@ -1,9 +1,39 @@
-# Work log
+# RecallGuard engineering journal
 
-Your Claude keeps this folder for you. `CLAUDE.md` at the top of this repo has it add a short entry after each reply: your messages in your own words, what Claude did, and where the work stands. You don't write anything here yourself.
+This directory is the development record for the RecallGuard hackathon entry. It is deliberately separate from RecallGuard's **runtime memory**, which is created inside a target repository at `.claude/recallguard/`.
 
-This folder starts with a dot, so Finder and `ls` hide it; your editor, `ls -a` and GitHub show it. Work the way you normally would. There is no right way to fill it and nothing to add. Start `claude` from the top of this repo, so it can add entries here without asking you each time.
+The journal is written as an engineering record rather than a verbatim chat transcript. It captures the product objective, hypotheses, design choices, implementation evidence, validation results, and unresolved risks. It does not imply that a proposed experiment was run or that a local test proves Claude Code integration.
 
-Please don't edit entries. If an entry gets something wrong, add a line at its end that starts with `Me:`.
+## How to read it
 
-Your repo may be public. Claude leaves out secrets, emails, personal paths and client code, but read the log before you push and delete any line you'd rather not share. Commit `.worklog/` with the rest of your work.
+| Record                                             | Purpose                                                                   |
+|----------------------------------------------------|---------------------------------------------------------------------------|
+| `01-product-charter-and-acceptance-model`          | Problem framing, operating constraints, and observable success conditions |
+| `02-research-synthesis-and-architecture-decisions` | Competing approaches, chosen architecture, and rejected complexity        |
+| `03-implementation-record`                         | What is present in the codebase and how the runtime path works            |
+| `04-validation-and-regression-evidence`            | Tests and checks actually executed, including what they do not prove      |
+| `05-known-limitations-and-review-questions.md`     | Known limitations, failure modes, and owner review items                  |
+| `06-next-experiments-and-demo-plan`                | A prioritized follow-on research and acceptance plan                      |
+
+## Evidence labels
+
+- **Implemented** — confirmed in the checked-out source.
+- **Executed** — a command or test was run in the build environment.
+- **Observed** — a result was directly seen in command output or code inspection.
+- **Proposed** — a future change or experiment; not represented as shipped.
+- **Unverified** — requires the real Claude Code runtime, another machine, or a human decision.
+
+## Working principles
+
+1. Attribute work accurately. The implementation was assembled in the build environment; the owner supplied the product direction and retains responsibility for final review and submission.
+2. Keep design intent separate from implemented behaviour.
+3. Preserve negative results and limitations. Do not turn a passing unit test into a claim of production readiness.
+4. Do not store credentials, client data, private repository content, or personal identifiers in this journal.
+5. Add dated records as the project changes. Do not rewrite history to make the process look more linear than it was.
+
+## Product/runtime distinction
+
+- `.worklog/` explains how RecallGuard was designed, built, tested, and reviewed for the hackathon.
+- `.claude/recallguard/` is generated in a **target project at runtime** and stores that project's SQLite memory database, a concise generated `MEMORY.md` projection, and a `.gitignore`.
+
+The runtime memory must not be copied into this development journal or committed with the plugin.

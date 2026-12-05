@@ -1,5 +1,8 @@
 {
-  "name": "never-say-it-twice",
-  "version": "0.1.0",
-  "description": "My entry for the Never say it twice challenge."
+  "name": "recallguard",
+  "version": "1.0.0",
+  "description": "Evidence-backed project memory with scope-aware retrieval, temporal invalidation, deduplication, and pre-tool enforcement.",
+  "author": {
+    "name": "Mohamed Mossad"
+  }
 }

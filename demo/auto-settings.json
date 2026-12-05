@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(npm install)"
+    ],
+    "deny": [
+      "mcp__*",
+      "WebFetch",
+      "WebSearch"
+    ]
+  }
+}

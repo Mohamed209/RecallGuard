@@ -1,11 +1,11 @@
 {
-  "name": "never-say-it-twice",
-  "owner": { "name": "Your name" },
+  "name": "recallguard-marketplace",
+  "owner": { "name": "Mohamed209" },
   "plugins": [
     {
-      "name": "never-say-it-twice",
+      "name": "recallguard",
       "source": "./solution",
-      "description": "My entry for the Never say it twice challenge."
+      "description": "Evidence-backed project memory and deterministic repeated-mistake prevention."
     }
   ]
 }

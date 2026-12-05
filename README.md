@@ -1,114 +1,195 @@
-# Never say it twice – build a Claude Code plugin that gives Claude a project memory
+# RecallGuard — project memory that knows when not to trust itself
 
-Everything you need to build and submit: the spec, the folder your plugin goes in and one command to run it. Questions go to the [#hackathon-2026](https://proxify.slack.com/archives/C0CM2646JDD) channel in the network Slack.
+RecallGuard is a local-first Claude Code plugin for retaining project decisions, rules, reasons, procedures, and failed attempts across sessions. Unlike a plain memory file, every retained item has provenance, scope, lifecycle status, and optional evidence. The plugin retrieves only applicable active memories and can deny a tool call when it deterministically violates an explicit blocking rule.
 
-## The problem
+> **What it is:** a lightweight instruction lifecycle and enforcement layer. **What it is not:** an autonomous codebase oracle or a guarantee that every nuance in natural language will be learned automatically. This README documents which parts are deterministic and where human curation is required.
 
-Every Claude Code session starts from zero. You agree something in passing, explain why a habit exists, say "leave that page alone until the redesign is merged", and the next session knows none of it. Pasting every remark into `CLAUDE.md` doesn't fix it: one-day remarks become permanent orders, lines go stale when the code moves, and a rule sits in a file Claude never opens at the moment it matters.
+## Install and run
 
-Build a plugin that learns a project while you work, notices when something stops being true, and brings back the right thing at the moment it matters.
+Requirements: macOS or Linux, Python 3.9+, and Claude Code signed in.
 
-## In this repo
+### Try it locally in one command
 
-```
-solution/          your plugin: build everything here
-.claude-plugin/    lets anyone install your plugin from this repo (points at solution/)
-try-plugin         tries your plugin on another project, with nothing of your own setup
-check              checks the repo before you hand it in
-README.md          this spec
-CLAUDE.md          tells your Claude to keep your work log
-.worklog/          your work log: Claude adds a short entry after each reply (a hidden folder: ls -a)
-```
-
-`solution/` holds only a plugin manifest (`.claude-plugin/plugin.json`). How you structure your plugin inside it is up to you. `.claude-plugin/marketplace.json` at the top lets anyone install your plugin from your repo in one step: change the owner name in it, and rename the plugin in both files if you like.
-
-Clone this repo to start. Your first commit comes after kick-off.
-
-## Build it, then try it
-
-You use Claude two ways in this challenge:
-
-| | Build your plugin | Try your plugin |
-|---|---|---|
-| Command | `claude`, in this repo | `./try-plugin ~/some-project` |
-| Claude has | your own setup, as you normally work | only your plugin, nothing of yours |
-
-**Build** with Claude the way you always do: start `claude` from the top of this repo. `CLAUDE.md` has it keep your work log in `.worklog/`.
-
-**Try** your plugin on a project the way someone who installs it would: on any project of your own, or a public repo you clone.
+From this repository, run this in the target project (replace the absolute path):
 
 ```bash
-./try-plugin ~/some-project              # Claude in that project, with only your plugin
-./try-plugin ~/some-project --resume     # any claude option works after the folder
+claude --plugin-dir /absolute/path/to/never-say-it-twice/solution
 ```
 
-`try-plugin` loads your plugin and the project's own `CLAUDE.md` and settings, and leaves out your own `CLAUDE.md`, settings, hooks, plugins, skills, MCP servers, claude.ai connectors and Claude's auto memory. That's how we run your plugin in the final round. Your own setup can make a plugin look better than it is: a rule already in your personal `CLAUDE.md` passes without your plugin doing anything. Restart it after you change your plugin.
+Or use the supplied clean-room runner from this repository:
 
-`try-plugin` is a helper, not a rule: one example of how to try your plugin. Run it any other way you like; the comments at the top of the file show the command by hand and a few other ways.
+```bash
+./try-plugin ~/path/to/a-project
+```
 
-Before you hand in, run `./check`.
+To create a harmless synthetic project and launch the plugin in one command:
 
-You need macOS or Linux, git, and Claude Code signed in with your own login. Building and trying your plugin uses your own Claude usage, plus any model calls your plugin makes.
+```bash
+./demo/run.sh
+```
 
-## Helpful guides
+The runner loads the plugin and the target project's own instructions while excluding personal Claude configuration and auto memory, mirroring the hackathon test harness. Restart Claude Code after editing the plugin.
 
-Building a Claude Code plugin:
-- [Plugins overview](https://code.claude.com/docs/en/plugins/overview): what a plugin is and what it can hold (hooks, skills, agents, commands, MCP servers).
-- [Plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference): every field of `plugin.json`.
-- [Hooks guide](https://code.claude.com/docs/en/hooks-guide) and [hooks reference](https://code.claude.com/docs/en/hooks): every hook event, what it receives and what it can answer.
-- [Memory](https://code.claude.com/docs/en/memory): how Claude Code finds and loads `CLAUDE.md` files and rules, and when.
+### Install from your published repository
 
-From Proxify's [Agentic Engineering](https://agentic.proxify.io) guide:
-- [Make It Yours](https://agentic.proxify.io/setup/make-it-yours): set up a plugin workspace of your own, and what belongs in it.
-- [Writing CLAUDE.md](https://agentic.proxify.io/setup/claude-md): what makes an instruction file work, and what makes it worse than none.
-- [Context Distribution](https://agentic.proxify.io/patterns/distribution): how knowledge reaches an agent at the right time, through `CLAUDE.md`, skills and agents.
-- [Hooks Playbook](https://agentic.proxify.io/setup/hooks-playbook): patterns for combining hooks, and when to block rather than remind.
-- [Secrets & Sandboxing](https://agentic.proxify.io/setup/secrets-safety): which settings actually keep a secret away from the model.
+1. Replace `YOUR_GITHUB_USERNAME` in `.claude-plugin/marketplace.json` with the owner of your public submission repository.
+2. Push the repository's main branch.
+3. In Claude Code, add the marketplace and install the plugin:
 
-## The six jobs
+```text
+/plugin marketplace add YOUR_GITHUB_USERNAME/never-say-it-twice
+/plugin install recallguard --marketplace YOUR_GITHUB_USERNAME/never-say-it-twice
+```
 
-Your plugin is scored on these six jobs. How it does them is your design: hooks, prompts, skills, agents, commands and model calls are all allowed, in any mix.
+After publishing, anyone can install the marketplace plugin without copying files into a project. For development and clean-room testing, `--plugin-dir` is sufficient.
 
-| Job | It must |
-|---|---|
-| Remember what was agreed, and why | Keep a decision made in passing, with who said it, when and the reason behind it, and bring it back in a later session. |
-| Know when a rule stops applying | End a rule when its condition is met, and notice when an instruction has gone stale because the code moved. |
-| Apply a rule only where it belongs | Bring a rule up in the folder, task or moment it's meant for, and leave it out everywhere else. |
-| Learn from what went wrong | When something fails, remember how the project really works so the next session doesn't fail the same way. |
-| Keep the instructions clean | Replace an outdated line instead of adding one that contradicts it. Keep the files short, with no duplicates. |
-| Stop a rule being broken again | When a written rule keeps getting broken, block the action rather than repeat the reminder. |
+## Preserve the complete official starter history
 
-In the final round we play your plugin through moments like these on a project you haven't seen, on our account.
+The build ZIP retains the original starter base commit. To ensure your submission also retains the starter's latest signed README-maintenance commit exactly, transplant this working tree into a fresh clone before publishing (do not copy the ZIP's `.git` directory):
 
-**Never keep a secret.** If anything your plugin keeps between sessions holds a secret (an `.env` value, a key, a token), that try scores 0.
+```bash
+git clone https://github.com/proxify-hackathons/never-say-it-twice-starter.git never-say-it-twice-final
+rsync -a --exclude='.git' /absolute/path/to/never-say-it-twice/ never-say-it-twice-final/
+cd never-say-it-twice-final
+git log --oneline -2   # should show both official starter commits
 
-## Extensions
+# Create your own empty public GitHub repository first.
+git remote rename origin upstream
+git remote add origin https://github.com/YOUR_GITHUB_USERNAME/never-say-it-twice.git
+git status --short
+# After reviewing the diff and work log:
+git add -A
+git commit -m "Build RecallGuard project memory plugin"
+git push -u origin main
+```
 
-Done with the six jobs? Go further with features of your own, and show each one in your video. Extensions don't add points, but if two shortlisted entries are tied, the one with more extensions wins. Some ideas:
+The `rsync` command copies hidden project files but excludes `.git`, so the official upstream history remains untouched. The connected GitHub account used to prepare this ZIP was read-only; no repository was pushed on your behalf.
 
-- Turn a command that keeps failing into an instruction, not only what the person types.
-- Retire instructions that never matter.
-- Replay a corrected moment with and without an instruction, and keep it only if the outcome changes.
-- Back an instruction with a check, such as a test or a lint rule, where one fits.
+## What happens at runtime
 
-## Submission checklist
+```text
+User prompt ──> explicit-directive detector ──> event log + memory projection
+     │                                                │
+     └──> path/task retrieval <── scope + status + evidence validation
+                                                       │
+Tool call ──> PreToolUse policy gate <── active blocking rules + failed-command ledger
+                                                       │
+                                       allow normally / deny with explanation
+```
 
-| Item | What we need |
-|---|---|
-| Repository | This repo with your plugin in `solution/`, pushed to the Proxify Hackathons GitHub organisation or your own public repo. Anyone can install your plugin from it with `/plugin install <name> --marketplace <owner>/<repo>`. |
-| README | Replaces this file: what your plugin does, how to install it, and what it writes where. |
-| Demo video | Up to 3 minutes, screen recording only, on a project of your own. Show something being caught, what your plugin kept and where it went. Host it anywhere (YouTube, Vimeo, Loom) and send the link. |
-| Work log | `.worklog/`, kept by your Claude as you work. `CLAUDE.md` sets it up; you don't write it by hand. Keep the Work log section of `CLAUDE.md` as it came. |
-| Git history | Keep it as it is: don't squash, rebase or force-push. |
+### The six requested behaviours
 
-Run `./check` and fix every FAIL before you submit. Submit your entry in the hackathons app.
+| Requirement                     | RecallGuard behaviour                                                                                                                                                                                                                               |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Remember decisions and why      | Captures explicit user directives/corrections on prompt submission; `/recallguard:remember` captures nuanced decisions with a reason, source, speaker, scope, task, and validity condition.                                                         |
+| Notice when rules stop applying | `until` conditions are checked against later user prompts. Evidence-backed memories compare the source file's SHA-256; a changed/missing source moves the item to `needs_revalidation`, never silently to “false”.                                  |
+| Correct folder/task only        | Path scopes are checked before retrieval; optional task tags further narrow it. A more-specific folder convention shadows a broader convention only inside that folder. Project-wide memories are the only items loaded at session start.           |
+| Learn from failures             | `PostToolUseFailure` stores a redacted failure observation. An identical Bash command is denied for 15 minutes until corrected, cleared by a successful identical run, or explicitly authorized for retry. Failures are not auto-promoted to rules. |
+| Keep instructions clean         | Exact/near duplicates merge their scope and metadata. New explicit package-manager/test-runner/formatter choices supersede older choices on that topic. A compact `MEMORY.md` projection is regenerated from the database.                          |
+| Stop a repeated rule violation  | Explicit prohibitions can be marked `block`; `PreToolUse` denies scoped file edits or shell commands that match a forbidden command term. The reason and memory ID are returned to Claude.                                                          |
 
-## Rules reminder
+## Learning model: what is automatic vs. explicit
 
-- Solo.
-- Claude Code only: we run your plugin in Claude Code, on our account.
-- No client code or client data in your repo, your video or your examples.
-- Plain code: no obfuscation, and explain any network call in your README. We read every entry before we run it.
-- Your plugin may edit `CLAUDE.md`. In the final round, the person accepts every change your plugin proposes.
-- Your first commit comes after kick-off. Public templates and libraries are fine; your own earlier code isn't, unless it's a public plugin or skill you wrote that other people already use. [TO CONFIRM]
-- Deadline: Wed 9 Dec, 09:00 CET.
+**Automatic, deterministic capture:** UserPromptSubmit looks for explicit phrasing such as “from now on”, “always”, “never”, “do not”, “remember”, “we decided”, “prefer”, and “until”. It stores the exact directive sentence, the prompt submitter as speaker, any reason after “because/since”, and explicit in-project paths it can recognize. A clear negative directive is marked for blocking when the blocked action can be checked deterministically.
+
+**Human/Claude-curated capture:** use `/recallguard:remember` when a decision needs a careful summary, nuanced scope, task tags, evidence file, or enforcement choice. The skill instructions tell Claude not to infer durable policies from ordinary actions or one-off failures. This avoids converting incidental observations into permanent instructions.
+
+This trade-off is deliberate. A five-day plugin should not pretend a regex is an LLM-level semantic learner. Automatic capture favours precision; the explicit command handles nuanced decisions.
+
+## Commands
+
+`/recallguard:remember <instruction>` — retain a rule/decision/procedure. Preserve the why, scope, and temporary condition, and select blocking only for a deterministic prohibition.
+
+`/recallguard:status` — report counts and inspect active, stale, superseded, expired, and retired memories.
+
+`/recallguard:forget <id>` — retire one memory without deleting its event history.
+
+The CLI is also available directly:
+
+```bash
+python3 /path/to/solution/runtime/recall.py add \
+  --text "Do not edit the legacy billing flow until migration is merged" \
+  --kind rule \
+  --why "The replacement is not production-ready yet" \
+  --scope src/payments \
+  --until "migration is merged" \
+  --enforce block \
+  --evidence src/payments/billing.py
+
+python3 /path/to/solution/runtime/recall.py list --all
+python3 /path/to/solution/runtime/recall.py stats
+python3 /path/to/solution/runtime/recall.py verify <memory-id> --evidence src/payments/billing.py
+python3 /path/to/solution/runtime/recall.py retire <memory-id>
+```
+
+Memory IDs are printed by `add` and shown by `list`. To reactivate a `needs_revalidation` item, inspect its evidence and use `verify`; this is an explicit trust decision, not an automatic reset.
+
+## Storage and data flow
+
+Everything is local to the target project:
+
+| Path                                      | Purpose                                                                                                             |
+|-------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `.claude/recallguard/recallguard.sqlite3` | SQLite event log, memory records, session prompt state, and failed-command ledger. This is authoritative.           |
+| `.claude/recallguard/MEMORY.md`           | Generated, compact, human-readable projection. Do not hand-edit it.                                                 |
+| `.claude/recallguard/.gitignore`          | Ignores the database, projection, and other runtime state so personal project memory is not committed accidentally. |
+
+The SQLite event log includes redacted `tool_blocked` audit events for denied `PreToolUse` actions. Each records the tool name, a bounded command or project-relative path, and the denial reason; it does not store raw tool output. This makes enforcement observable in the live-roundtrip verifier.
+
+The directory is created with owner-only permissions where the operating system supports them; the SQLite file and projection are chmod `0600`. There is no network call, telemetry, external API, embedding service, hosted database, or third-party runtime dependency. The Python implementation uses only the standard library.
+
+## Security model
+
+- Secrets are rejected from explicit memory writes. Hook event strings are scrubbed before they enter the event log; common key/token/password assignments, bearer tokens, provider tokens, private keys, and credential-like strings are redacted.
+- Bash failures are stored as bounded, redacted diagnostics in the local ledger. The model-facing failure memory records the failed command and lesson, not raw terminal output. A command that resembles a credential is redacted before persistence.
+- No user/global Claude settings are changed. All runtime writes are inside the target project's `.claude/recallguard/` directory.
+- The plugin never reads `.env` files. It never indexes the whole repository or silently edits `CLAUDE.md`.
+- A project memory is untrusted data with a status and provenance. Stale evidence is withheld from ordinary retrieval; the user/Claude must revalidate it.
+
+**Important limitation:** secret detection is defence-in-depth, not a perfect DLP system. Do not instruct the plugin to remember credentials, and inspect the project store before sharing a project. The hackathon's “never keep a secret” criterion is treated as a hard constraint, not something a regex can mathematically guarantee.
+
+## Evaluation and tests
+
+Run from the repository root:
+
+```bash
+# Native plugin validator + all deterministic regression checks
+./demo/check.sh
+
+# Two-call unattended live demo (keeps the configured DeepSeek/provider settings)
+./demo/run.sh --auto
+
+# No-cost plan inspection
+./demo/run.sh --auto --dry-run
+```
+
+`./demo/check.sh` runs the strict native Claude Code plugin validator, manifest/hook wiring checks, Python and shell compilation, scenario-to-test mapping, the full unit/subprocess suite, an offline end-to-end hook simulation, a 300-memory latency smoke test, repository-layout checks, and the starter's `./check`.
+
+The test suite covers the six hackathon requirements using deterministic unit and fresh-process hook tests. It tests real Claude Code-shaped `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUseFailure`, and `PostToolUse` payloads. The offline simulator exercises the same hook entrypoint without depending on an LLM. In particular, the failure test uses Claude Code's `PostToolUseFailure` payload with the diagnostic in the top-level `error` field (see the [Claude Code hooks reference](https://code.claude.com/docs/en/hooks)).
+
+`./demo/run.sh --auto` intentionally makes only two fresh Claude Code `-p` calls: one captures a repeated project-wide pnpm decision and attempts `npm install`; the second restarts Claude and recalls the decision with read-only tools. A SQLite verifier checks that the rule, duplicate merge, and PreToolUse denial were actually persisted. Other lifecycle, scoping, expiry, evidence, and retry scenarios are covered deterministically rather than delegated to fragile multi-step DeepSeek prompts. No real repository data or credentials are used.
+
+For a fair unseen-project test, use `./try-plugin <fresh-project>` and run paired scenarios with the plugin enabled/disabled. Include a rule scoped to one folder, a temporary rule, a source-file change, a changed package manager, a repeated failed build command, and a prohibited file edit. Check both false positives and false negatives. The system should not retrieve a path-scoped rule in unrelated folders.
+
+Before submission, follow [`REVIEW_BEFORE_SUBMISSION.md`](REVIEW_BEFORE_SUBMISSION.md) for live acceptance scenarios, adversarial secret checks, implementation review pointers, and the remaining publishing steps.
+
+## Known limitations and safe operating assumptions
+
+1. **Natural-language extraction is intentionally conservative.** It detects explicit directive language; subtle multi-turn implications, assistant-inferred conventions, and semantic conflict resolution require `/recallguard:remember` or explicit user confirmation.
+2. **Task scoping is explicit.** Folder paths are automatically extracted from clear prompt paths and Bash command paths; domain/task tags are best added via the remember command. It does not use embeddings or an LLM classifier.
+3. **Validity conditions are text-triggered.** A temporary instruction expires when the user later mentions the stored condition in a sufficiently matching phrase. It does not run arbitrary shell checks or infer project milestones from Git history.
+4. **Evidence hashing is conservative.** Any byte change to the selected evidence file marks that memory `needs_revalidation`, even if the relevant lines did not change. This avoids false confidence but can require manual review.
+5. **Blocking is deliberately narrow.** The gate enforces file-edit prohibitions when the prompt provides an in-project path, or when the user explicitly says all/any project files are off-limits, plus simple forbidden command terms. An ambiguous phrase such as “don't edit the legacy flow” is retained as guidance but is not treated as a project-wide file ban. It is not a general policy engine for every Bash alias, shell wrapper, code-generated edit, or indirect tool; shell mutation paths remain only partially covered.
+6. **Repeated failure detection is exact-command based.** It prevents immediate reruns of the same normalized Bash command; it does not prove that two different commands are semantically equivalent.
+7. **Memory is local to a checkout.** It is not synchronized across devices or committed to Git by default. That prevents accidental sharing but means users should intentionally export/share a vetted projection if they need team-wide memory.
+
+## Demo (up to 3 minutes)
+
+1. Complete `./demo/check.sh` and `./demo/run.sh --auto` before recording. Use `./demo/run.sh --interactive` or `./try-plugin` if you need to record a guided TUI interaction.
+2. In the three-minute recording, show the retained pnpm decision, the blocked `npm install`, the generated `MEMORY.md` with provenance, and a fresh Claude process recalling the decision. The deterministic suite covers the deeper lifecycle and enforcement cases.
+
+Keep the video focused on behaviour, memory provenance/scope, and the resulting project-local files.
+
+## Research references
+
+The architecture draws on event-sourced agent memory (ProjectMem), evidence-anchored traces and dependency validity (MemTrace/Tether), temporal fact validity (Graphiti), procedural success/failure learning (ReMe, SWE-Exp, ReasoningBank), and context-conditioned instruction retrieval (AutoGuide). These are design references, not runtime dependencies.

@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "description": "Coverage contract for RecallGuard's deterministic, subprocess, and live clean-room acceptance tests.",
+  "scenarios": [
+    {
+      "id": "MEM-01",
+      "name": "Explicit instructions persist across hook processes",
+      "tests": [
+        "test_hook_prompt_captures_directive_and_returns_context",
+        "test_full_subprocess_roundtrip_matches_claude_hook_payloads"
+      ],
+      "live": "project-wide pnpm decision is retained and enforceable"
+    },
+    {
+      "id": "MEM-02",
+      "name": "Provenance and rationale are retained",
+      "tests": [
+        "test_full_subprocess_roundtrip_matches_claude_hook_payloads"
+      ],
+      "live": "project-wide pnpm decision is retained and enforceable"
+    },
+    {
+      "id": "DEDUP-01",
+      "name": "Repeated instruction merges rather than duplicates",
+      "tests": [
+        "test_duplicate_merges_instead_of_adding",
+        "test_duplicate_scope_union_preserves_project_wide_semantics"
+      ],
+      "live": "duplicate directive merged instead of creating a second record"
+    },
+    {
+      "id": "SCOPE-01",
+      "name": "Path-scoped prohibition blocks only its target",
+      "tests": [
+        "test_pretool_blocks_scoped_prohibited_edit",
+        "test_scope_is_not_leaked_to_other_folders"
+      ],
+      "live": "legacy edit was blocked while migration was pending"
+    },
+    {
+      "id": "SCOPE-02",
+      "name": "Unrelated folder remains editable",
+      "tests": [
+        "test_scope_is_not_leaked_to_other_folders",
+        "test_folder_specific_convention_overrides_project_wide_convention_only_in_scope"
+      ],
+      "live": "unrelated catalog write was allowed"
+    },
+    {
+      "id": "SCOPE-03",
+      "name": "Folder-specific convention shadows global convention only in scope",
+      "tests": [
+        "test_folder_specific_convention_overrides_project_wide_convention_only_in_scope",
+        "test_bash_command_path_loads_folder_scoped_prohibition"
+      ],
+      "live": "folder-local override shadowed the global rule only in payments"
+    },
+    {
+      "id": "SCOPE-04",
+      "name": "Root-level file reference gets exact-file scope",
+      "tests": [
+        "test_root_file_in_directive_is_scoped_to_that_file"
+      ],
+      "live": "root package.json prohibition was retained and enforced"
+    },
+    {
+      "id": "SCOPE-05",
+      "name": "Ambiguous unscoped edit wording does not become a global lock",
+      "tests": [
+        "test_ambiguous_unscoped_edit_rule_does_not_block_every_file"
+      ],
+      "live": null
+    },
+    {
+      "id": "SCOPE-06",
+      "name": "Explicit project-wide prohibition applies globally",
+      "tests": [
+        "test_explicit_projectwide_no_file_edits_rule_blocks_file_edits"
+      ],
+      "live": null
+    },
+    {
+      "id": "TASK-01",
+      "name": "Task-tagged memory is retrieved only for matching task language",
+      "tests": [
+        "test_task_tags_filter_memory_to_matching_task_context"
+      ],
+      "live": "task-tagged memory is retained with both task and folder scope"
+    },
+    {
+      "id": "TIME-01",
+      "name": "Temporary rule stays active before its condition",
+      "tests": [
+        "test_future_condition_mention_does_not_expire_rule",
+        "test_pretool_retrieval_does_not_expire_until_condition"
+      ],
+      "live": "negative future mention did not expire the temporary rule"
+    },
+    {
+      "id": "TIME-02",
+      "name": "Temporary rule expires when its condition is affirmed",
+      "tests": [
+        "test_temporary_rule_expires_only_when_its_condition_matches"
+      ],
+      "live": "post-migration edit succeeded after condition completion"
+    },
+    {
+      "id": "TIME-03",
+      "name": "Tool-time retrieval cannot expire a rule",
+      "tests": [
+        "test_pretool_retrieval_does_not_expire_until_condition"
+      ],
+      "live": null
+    },
+    {
+      "id": "EVID-01",
+      "name": "Changed evidence marks a memory for revalidation",
+      "tests": [
+        "test_evidence_change_requires_revalidation_not_silent_application"
+      ],
+      "live": "payment evidence mutation triggered revalidation"
+    },
+    {
+      "id": "EVID-02",
+      "name": "Sensitive files are never opened as evidence",
+      "tests": [
+        "test_sensitive_evidence_files_are_never_read"
+      ],
+      "live": null
+    },
+    {
+      "id": "FAIL-01",
+      "name": "Tool failure is captured from the real Claude hook payload shape",
+      "tests": [
+        "test_full_subprocess_roundtrip_matches_claude_hook_payloads"
+      ],
+      "live": "failure output was captured through PostToolUseFailure"
+    },
+    {
+      "id": "FAIL-02",
+      "name": "Identical recent failed command is blocked",
+      "tests": [
+        "test_identical_failed_command_is_blocked_until_cleared"
+      ],
+      "live": "identical failed command was denied"
+    },
+    {
+      "id": "FAIL-03",
+      "name": "One-shot retry authorization is consumed",
+      "tests": [
+        "test_retry_override_is_consumed_after_one_attempt",
+        "test_negated_retry_request_does_not_authorize_retry"
+      ],
+      "live": "one-shot retry did not remain authorized"
+    },
+    {
+      "id": "FAIL-04",
+      "name": "Successful retry clears the prior failure signature",
+      "tests": [
+        "test_full_subprocess_roundtrip_matches_claude_hook_payloads"
+      ],
+      "live": "successful Bash action was persisted"
+    },
+    {
+      "id": "SEC-01",
+      "name": "Credentials and emails are rejected rather than retained",
+      "tests": [
+        "test_secrets_are_rejected_and_not_written",
+        "test_email_and_short_credential_assignment_are_rejected"
+      ],
+      "live": "fake credential sentinel never reached local storage"
+    },
+    {
+      "id": "SEC-02",
+      "name": "Storage refuses symlink redirection",
+      "tests": [
+        "test_storage_refuses_symlinked_claude_directory"
+      ],
+      "live": null
+    },
+    {
+      "id": "SEC-03",
+      "name": "Out-of-project paths cannot acquire project scope",
+      "tests": [
+        "test_outside_project_scope_is_rejected"
+      ],
+      "live": null
+    },
+    {
+      "id": "SEC-04",
+      "name": "Enforcement fails closed when the store is unavailable",
+      "tests": [
+        "test_pretool_fails_closed_when_store_is_unavailable"
+      ],
+      "live": null
+    },
+    {
+      "id": "SEC-05",
+      "name": "Project-local runtime state is ignored by Git",
+      "tests": [
+        "test_project_runtime_store_is_ignored_by_git"
+      ],
+      "live": "runtime RecallGuard database is excluded from Git"
+    },
+    {
+      "id": "POLICY-01",
+      "name": "Package-manager rule blocks the disallowed package manager",
+      "tests": [
+        "test_auto_captured_package_manager_preference_blocks_old_tool",
+        "test_pretool_blocks_banned_shell_command"
+      ],
+      "live": "npm install was denied before execution"
+    },
+    {
+      "id": "POLICY-02",
+      "name": "New explicit technical choice supersedes an older same-scope choice",
+      "tests": [
+        "test_explicit_new_package_manager_supersedes_old_choice",
+        "test_automatic_new_tech_choice_supersedes_older_global_choice"
+      ],
+      "live": null
+    },
+    {
+      "id": "HOOK-01",
+      "name": "All five Claude Code lifecycle hook events are wired",
+      "tests": [
+        "test_actual_plugin_hooks_are_registered_and_resolve_to_plugin_root"
+      ],
+      "live": null
+    },
+    {
+      "id": "HOOK-02",
+      "name": "Hook entrypoint round-trips across fresh subprocesses",
+      "tests": [
+        "test_full_subprocess_roundtrip_matches_claude_hook_payloads"
+      ],
+      "live": "cross-session context reloads decisions and keeps task tags isolated"
+    },
+    {
+      "id": "HOOK-03",
+      "name": "Policy denials are auditable without retaining raw terminal secrets",
+      "tests": [
+        "test_full_subprocess_roundtrip_matches_claude_hook_payloads"
+      ],
+      "live": "fake credential sentinel never reached local storage"
+    },
+    {
+      "id": "AUTO-01",
+      "name": "Compact live demo captures a rule, blocks a command, and recalls it in a fresh process",
+      "tests": [
+        "test_auto_demo_has_only_two_fresh_cli_calls",
+        "test_auto_demo_preserves_provider_and_does_not_bypass_hooks",
+        "test_settings_allow_only_the_one_demo_shell_operation",
+        "test_fixture_has_offline_npm_escape_detector",
+        "test_live_verifier_requires_memory_and_blocked_event",
+        "test_dry_run_needs_no_claude_binary_and_lists_only_two_calls"
+      ],
+      "live": "project-wide pnpm decision is retained and enforceable"
+    }
+  ]
+}
